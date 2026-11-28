@@ -1,0 +1,4 @@
+{
+  "_note": "Optional. Add any Hallmark holiday movie the auto-discovery misses. Same shape as seed-2026.json. 'event' is optional; 'premiere' is YYYY-MM-DD and decides which catalog it lands in.",
+  "movies": []
+}
