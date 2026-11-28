@@ -30,9 +30,13 @@ const TMDB_KEY = (process.env.TMDB_API_KEY || '').trim();
 const TMDB_BASE = process.env.TMDB_BASE || 'https://api.themoviedb.org/3';
 const CINEMETA_BASE = process.env.CINEMETA_BASE || 'https://v3-cinemeta.strem.io';
 const REFRESH_HOURS = Number(process.env.REFRESH_HOURS || 12);
-const NEW_YEAR = Number(process.env.NEW_YEAR || 2026);
+// The new row follows the current holiday season. It switches to the new year on June 1,
+// right before Christmas in July, so the row is never empty in the early months of a year.
+const NOW = new Date();
+const SEASON = NOW.getUTCMonth() >= 5 ? NOW.getUTCFullYear() : NOW.getUTCFullYear() - 1;
+const NEW_YEAR = Number(process.env.NEW_YEAR || SEASON);
 const ARCHIVE_FROM = Number(process.env.ARCHIVE_FROM || 2012);
-const ARCHIVE_TO = Number(process.env.ARCHIVE_TO || 2025);
+const ARCHIVE_TO = Number(process.env.ARCHIVE_TO || NEW_YEAR - 1);
 const REGION = process.env.WATCH_REGION || 'US';
 const CACHE_DIR = process.env.CACHE_DIR || path.join(__dirname, 'cache');
 const CACHE_FILE = path.join(CACHE_DIR, 'index.json');
@@ -48,7 +52,7 @@ for (let y = ARCHIVE_TO; y >= ARCHIVE_FROM; y--) ARCHIVE_YEARS.push(String(y));
 
 const manifest = {
   id: 'community.hallmark.holiday',
-  version: '1.0.0',
+  version: `1.1.${NEW_YEAR}`, // bumps each season so Stremio picks up the new row names
   name: 'Hallmark Holiday Movies',
   description: `Every Hallmark holiday movie in one place: the ${NEW_YEAR} premieres (Countdown to Christmas, Christmas in July, Hallmark+) plus the ${ARCHIVE_FROM}-${ARCHIVE_TO} back catalog. Refreshes itself twice a day.`,
   logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Christmas_tree_icon.svg/256px-Christmas_tree_icon.svg.png',
