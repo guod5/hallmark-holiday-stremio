@@ -23,6 +23,29 @@
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
+const readline = require('readline');
+const { Readable } = require('stream');
+
+// Real IMDb ratings from IMDb's official daily data file. TMDB's own user score is a
+// different number, so it is never shown as the IMDb rating.
+async function applyImdbRatings(movies) {
+  const want = new Map();
+  for (const m of movies) { m.rating = null; if (/^tt\d+$/.test(m.id)) want.set(m.id, m); }
+  try {
+    const res = await fetch('https://datasets.imdbws.com/title.ratings.tsv.gz');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rl = readline.createInterface({ input: Readable.fromWeb(res.body).pipe(zlib.createGunzip()), crlfDelay: Infinity });
+    let n = 0;
+    for await (const line of rl) {
+      const m = want.get(line.slice(0, line.indexOf('\t')));
+      if (m) { m.rating = line.split('\t')[1]; n++; }
+    }
+    log(`imdb ratings: ${n} of ${want.size} movies rated`);
+  } catch (e) {
+    log('imdb ratings unavailable, leaving them blank:', e.message);
+  }
+}
 
 // ---------- config ----------
 const OUT_DIR = process.env.OUT_DIR || path.join(__dirname, 'site');
@@ -361,6 +384,7 @@ function writeJson(rel, obj) {
 async function main() {
   if (!TMDB_KEY) log('Tip: set TMDB_API_KEY for the full archive (free at themoviedb.org/settings/api)');
   const index = await buildIndex();
+  await applyImdbRatings(index.movies);
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   writeJson('manifest.json', manifest);
   let files = 1;
